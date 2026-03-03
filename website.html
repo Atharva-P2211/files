@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeSPY — AI Among Coders | AWS AI for Bharat 2025</title>
+  <meta name="description" content="CodeSPY is a real-time multiplayer coding game. Can you spot the AI? Built for AWS AI for Bharat Hackathon 2025."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ========================= CSS RESET & VARS ========================= */
+    :root {
+      --cyan: #00ffff;
+      --pink: #ff00ff;
+      --green: #39ff14;
+      --purple: #6b2fff;
+      --orange: #ff9900;
+      --red: #ff3333;
+      --bg: #070b1a;
+      --card: rgba(12,18,45,0.92);
+      --card2: rgba(20,30,65,0.8);
+      --dim: rgba(255,255,255,0.55);
+      --font-game: 'Press Start 2P', monospace;
+      --font-body: 'Space Mono', monospace;
+      --font-code: 'Roboto Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: #fff;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Canvas */
+    #bg-canvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%; z-index: 0;
+      pointer-events: none;
+    }
+    .scanlines {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%; z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+    }
+    .page-wrap { position: relative; z-index: 10; }
+
+    /* ========================= NAV ========================= */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 40px;
+      background: rgba(7,11,26,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,255,255,0.1);
+      transition: all 0.3s;
+    }
+    .nav-logo {
+      font-family: var(--font-game);
+      font-size: 14px;
+      color: var(--cyan);
+      text-shadow: 0 0 15px rgba(0,255,255,0.5);
+    }
+    .nav-links { display: flex; gap: 30px; }
+    .nav-links a {
+      font-family: var(--font-game);
+      font-size: 8px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+
+    /* ========================= HERO ========================= */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 100px 20px 60px;
+    }
+    .hero-eyebrow {
+      font-family: var(--font-game);
+      font-size: 9px;
+      color: var(--pink);
+      letter-spacing: 4px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255,0,255,0.3);
+      padding: 6px 16px;
+      border-radius: 100px;
+      background: rgba(255,0,255,0.07);
+    }
+    .hero-title {
+      font-family: var(--font-game);
+      font-size: clamp(36px, 8vw, 80px);
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(0,255,255,0.6), 0 0 60px rgba(0,255,255,0.2);
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+      animation: heroFloat 4s ease-in-out infinite;
+      position: relative;
+    }
+    .hero-title::before, .hero-title::after {
+      content: attr(data-text);
+      position: absolute; top: 0; left: 0; width: 100%;
+    }
+    .hero-title::before { animation: glt1 5s infinite; color: var(--pink); clip-path: polygon(0 0,100% 0,100% 35%,0 35%); }
+    .hero-title::after  { animation: glt2 5s infinite; color: var(--green); clip-path: polygon(0 65%,100% 65%,100% 100%,0 100%); }
+
+    .hero-sub {
+      font-family: var(--font-game);
+      font-size: clamp(8px, 2vw, 12px);
+      color: var(--pink);
+      letter-spacing: 8px;
+      margin-bottom: 28px;
+    }
+    .hero-desc {
+      font-size: 14px;
+      color: var(--dim);
+      max-width: 520px;
+      line-height: 1.9;
+      margin: 0 auto 40px;
+    }
+    .hero-btns {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 48px;
+    }
+    .btn {
+      font-family: var(--font-game);
+      font-size: 10px;
+      padding: 14px 28px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: none;
+      display: inline-flex; align-items: center; gap: 10px;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+      position: relative; overflow: hidden;
+    }
+    .btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: rgba(255,255,255,0.1); transition: left 0.3s; }
+    .btn:hover::before { left: 0; }
+    .btn-cyan {
+      background: var(--cyan); color: var(--bg);
+      box-shadow: 0 0 20px rgba(0,255,255,0.4);
+    }
+    .btn-cyan:hover { transform: translateY(-2px); box-shadow: 0 0 35px rgba(0,255,255,0.7); }
+    .btn-pink {
+      background: transparent; color: var(--pink);
+      border: 2px solid var(--pink);
+      box-shadow: 0 0 15px rgba(255,0,255,0.2);
+    }
+    .btn-pink:hover { background: rgba(255,0,255,0.1); transform: translateY(-2px); box-shadow: 0 0 30px rgba(255,0,255,0.5); }
+
+    .hero-stats {
+      display: flex; gap: 40px; flex-wrap: wrap; justify-content: center;
+    }
+    .stat-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(0,255,255,0.05);
+      border: 1px solid rgba(0,255,255,0.2);
+      padding: 10px 20px; border-radius: 100px;
+    }
+    .stat-pill span:first-child { font-size: 20px; }
+    .stat-pill span:last-child {
+      font-family: var(--font-game); font-size: 8px;
+      color: var(--dim); letter-spacing: 1px;
+    }
+
+    /* ========================= SECTIONS ========================= */
+    section {
+      padding: 80px 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .section-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .section-tag {
+      display: inline-block;
+      font-family: var(--font-game); font-size: 8px;
+      color: var(--pink); letter-spacing: 3px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: var(--font-game);
+      font-size: clamp(18px, 4vw, 28px);
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    /* ========================= GAMES GRID ========================= */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 24px;
+    }
+    .game-card {
+      background: var(--card);
+      border: 1px solid rgba(0,255,255,0.15);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: all 0.4s;
+      backdrop-filter: blur(10px);
+    }
+    .game-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 40px rgba(0,255,255,0.1);
+    }
+    .game-card-header {
+      padding: 24px 24px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .game-icon { font-size: 32px; }
+    .game-card-header h3 {
+      font-family: var(--font-game); font-size: 11px;
+      color: var(--cyan); line-height: 1.6;
+    }
+    .game-card-header p { font-size: 11px; color: var(--dim); margin-top: 4px; }
+    .game-body { padding: 24px; }
+
+    /* ---- Code Detective Game ---- */
+    .detective-code {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(0,255,255,0.1);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--font-code); font-size: 12px;
+      line-height: 1.7; color: rgba(255,255,255,0.85);
+      margin-bottom: 16px; max-height: 200px; overflow-y: auto;
+      white-space: pre;
+    }
+    .detective-btns { display: flex; gap: 12px; margin-bottom: 14px; }
+    .detective-btns .btn { flex: 1; justify-content: center; font-size: 9px; padding: 12px; }
+    .detective-feedback {
+      font-family: var(--font-game); font-size: 9px;
+      padding: 10px 14px; border-radius: 6px; min-height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; line-height: 1.7;
+      transition: all 0.3s;
+    }
+    .feedback-correct { background: rgba(57,255,20,0.1); border: 1px solid var(--green); color: var(--green); }
+    .feedback-wrong   { background: rgba(255,51,51,0.1); border: 1px solid var(--red); color: var(--red); }
+    .detective-score {
+      font-family: var(--font-game); font-size: 10px;
+      color: var(--cyan); text-align: center; margin-top: 10px;
+    }
+
+    /* ---- Speed Coding Game ---- */
+    .speed-challenge {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,0,255,0.15);
+      border-radius: 8px; padding: 16px; margin-bottom: 14px;
+    }
+    .speed-challenge h4 {
+      font-family: var(--font-game); font-size: 9px;
+      color: var(--pink); margin-bottom: 8px;
+    }
+    .speed-challenge p { font-size: 12px; color: var(--dim); line-height: 1.7; }
+    .speed-timer {
+      font-family: var(--font-game); font-size: 24px;
+      text-align: center; color: var(--green);
+      margin: 12px 0; text-shadow: 0 0 15px currentColor;
+      transition: color 0.5s;
+    }
+    .speed-editor {
+      width: 100%; background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(0,255,255,0.2); border-radius: 6px;
+      padding: 12px; color: #fff;
+      font-family: var(--font-code); font-size: 12px;
+      resize: vertical; min-height: 100px; outline: none;
+      margin-bottom: 12px;
+    }
+    .speed-editor:focus { border-color: var(--cyan); }
+    .speed-btns { display: flex; gap: 10px; }
+    .speed-btns .btn { flex: 1; justify-content: center; font-size: 9px; padding: 10px; }
+    .speed-result {
+      font-family: var(--font-game); font-size: 9px;
+      color: var(--cyan); text-align: center; margin-top: 10px; min-height: 20px;
+    }
+
+    /* ---- Pattern Matcher Game ---- */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 14px;
+    }
+    .pattern-tile {
+      aspect-ratio: 1;
+      background: rgba(0,0,0,0.4);
+      border: 2px solid rgba(0,255,255,0.2);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; cursor: pointer;
+      transition: all 0.3s;
+      user-select: none;
+    }
+    .pattern-tile:hover:not(.matched):not(.flipped) {
+      border-color: var(--cyan); background: rgba(0,255,255,0.08);
+    }
+    .pattern-tile.flipped { background: rgba(0,255,255,0.1); border-color: var(--cyan); }
+    .pattern-tile.matched { background: rgba(57,255,20,0.1); border-color: var(--green); pointer-events: none; }
+    .pattern-tile.wrong { background: rgba(255,51,51,0.1); border-color: var(--red); }
+    .pattern-score { font-family: var(--font-game); font-size: 10px; color: var(--dim); text-align: center; margin-bottom: 12px; }
+
+    /* ---- Syntax Spotter ---- */
+    .bug-code {
+      background: rgba(0,0,0,0.4); border-radius: 8px;
+      padding: 14px; font-family: var(--font-code); font-size: 12px;
+      line-height: 1.8; margin-bottom: 12px; white-space: pre;
+      border: 1px solid rgba(255,153,0,0.15);
+      overflow-x: auto;
+    }
+    .bug-hint {
+      font-family: var(--font-game); font-size: 8px;
+      color: var(--orange); padding: 8px 12px;
+      background: rgba(255,153,0,0.08); border: 1px solid rgba(255,153,0,0.25);
+      border-radius: 6px; margin-bottom: 12px;
+    }
+    .bug-answer {
+      font-family: var(--font-game); font-size: 8px;
+      color: var(--green); padding: 10px 14px;
+      background: rgba(57,255,20,0.08); border: 1px solid rgba(57,255,20,0.25);
+      border-radius: 6px; min-height: 36px; line-height: 1.8;
+    }
+    .bug-btns { display: flex; gap: 10px; margin-bottom: 10px; }
+    .bug-btns .btn { font-size: 8px; padding: 10px 16px; }
+
+    /* ========================= FEATURES ========================= */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid rgba(0,255,255,0.1);
+      border-radius: 12px;
+      padding: 28px 22px;
+      transition: all 0.4s;
+      backdrop-filter: blur(8px);
+    }
+    .feature-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-6px);
+      box-shadow: 0 10px 30px rgba(0,255,255,0.08);
+    }
+    .feature-icon { font-size: 32px; margin-bottom: 14px; display: block; }
+    .feature-card h3 {
+      font-family: var(--font-game); font-size: 9px;
+      color: var(--cyan); margin-bottom: 10px; line-height: 1.6;
+    }
+    .feature-card p { font-size: 12px; color: var(--dim); line-height: 1.7; }
+
+    /* ========================= STATS ========================= */
+    .stats-section {
+      background: rgba(0,255,255,0.03);
+      border: 1px solid rgba(0,255,255,0.12);
+      border-radius: 20px;
+      padding: 60px 40px;
+      text-align: center;
+    }
+    .stats-grid {
+      display: flex; gap: 50px; justify-content: center;
+      flex-wrap: wrap; margin-top: 36px;
+    }
+    .stat-item {}
+    .stat-num {
+      font-family: var(--font-game);
+      font-size: clamp(24px, 5vw, 42px);
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(0,255,255,0.5);
+      display: block;
+    }
+    .stat-label {
+      font-size: 12px; color: var(--dim);
+      display: block; margin-top: 6px;
+    }
+
+    /* ========================= CTA ========================= */
+    .cta-section {
+      text-align: center;
+      padding: 80px 20px;
+      background: linear-gradient(180deg, transparent, rgba(0,255,255,0.03), transparent);
+    }
+    .cta-title {
+      font-family: var(--font-game);
+      font-size: clamp(16px, 4vw, 28px);
+      color: var(--cyan);
+      margin-bottom: 16px;
+    }
+    .cta-sub { font-size: 14px; color: var(--dim); margin-bottom: 32px; }
+    .setup-box {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(0,255,255,0.2);
+      border-radius: 10px;
+      padding: 24px;
+      max-width: 500px; margin: 24px auto 0;
+      text-align: left;
+    }
+    .setup-box h4 { font-family: var(--font-game); font-size: 9px; color: var(--cyan); margin-bottom: 16px; }
+    .setup-box pre {
+      font-family: var(--font-code); font-size: 12px;
+      line-height: 1.9; color: var(--green);
+    }
+    .setup-box .comment { color: rgba(255,255,255,0.3); }
+
+    /* ========================= FOOTER ========================= */
+    footer {
+      border-top: 1px solid rgba(0,255,255,0.1);
+      padding: 30px 20px;
+      text-align: center;
+    }
+    footer p { font-size: 11px; color: var(--dim); line-height: 2; }
+    footer span { color: var(--cyan); }
+
+    /* ========================= SCROLL REVEAL ========================= */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ========================= KEYFRAMES ========================= */
+    @keyframes heroFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes glt1 { 0%,90%,100% { transform: translate(0); opacity: 0; } 91% { transform: translate(-3px, 1px); opacity: 0.6; } 94% { transform: translate(3px,-1px); opacity: 0.6; } 97% { opacity: 0; } }
+    @keyframes glt2 { 0%,85%,100% { transform: translate(0); opacity: 0; } 86% { transform: translate(3px,-1px); opacity: 0.5; } 89% { transform: translate(-3px,2px); opacity: 0.5; } 92% { opacity: 0; } }
+    @keyframes timerTick { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+    @keyframes cardFlip { 0% { transform: rotateY(0); } 100% { transform: rotateY(180deg); } }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .games-grid { grid-template-columns: 1fr; }
+      nav { padding: 14px 20px; }
+      .nav-links { gap: 16px; }
+    }
+    @media (max-width: 600px) {
+      .hero-stats { gap: 16px; }
+      .stats-grid { gap: 24px; }
+      .hero-btns { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="scanlines"></div>
+
+  <div class="page-wrap">
+    <!-- NAV -->
+    <nav>
+      <div class="nav-logo">CodeSPY</div>
+      <div class="nav-links">
+        <a href="#games">Play Games</a>
+        <a href="#features">Features</a>
+        <a href="#stats">Market</a>
+        <a href="index.html" class="btn btn-cyan" style="padding:8px 16px;font-size:8px">▶ PLAY NOW</a>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="hero-eyebrow">🏆 AWS AI FOR BHARAT HACKATHON 2025</div>
+      <h1 class="hero-title" data-text="CodeSPY">CodeSPY</h1>
+      <p class="hero-sub">AI AMONG CODERS</p>
+      <p class="hero-desc">A real-time multiplayer coding battleground. Solve challenges, submit code, then vote — who wrote it: human or AI? The ultimate test of programming intuition.</p>
+      <div class="hero-btns">
+        <a href="#games" class="btn btn-cyan">🎮 TRY MINI GAMES</a>
+        <a href="index.html" class="btn btn-pink">⚡ LAUNCH FULL GAME</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-pill"><span>🎯</span><span>AI DETECTION</span></div>
+        <div class="stat-pill"><span>⚡</span><span>REAL-TIME MULTIPLAYER</span></div>
+        <div class="stat-pill"><span>🧠</span><span>LEARN WHILE PLAYING</span></div>
+        <div class="stat-pill"><span>☁️</span><span>AWS POWERED</span></div>
+      </div>
+    </section>
+
+    <!-- GAMES SECTION -->
+    <section id="games">
+      <div class="section-header reveal">
+        <div class="section-tag">// INTERACTIVE DEMOS</div>
+        <h2 class="section-title">TRY THE GAMES</h2>
+      </div>
+
+      <div class="games-grid">
+
+        <!-- Game 1: Code Detective -->
+        <div class="game-card reveal">
+          <div class="game-card-header">
+            <span class="game-icon">🕵️</span>
+            <div>
+              <h3>CODE DETECTIVE</h3>
+              <p>AI or Human? Vote on each snippet.</p>
+            </div>
+          </div>
+          <div class="game-body">
+            <pre class="detective-code" id="det-code"></pre>
+            <div class="detective-btns">
+              <button class="btn btn-pink" onclick="DetectiveGame.vote(true)">🤖 AI CODE</button>
+              <button class="btn btn-cyan" onclick="DetectiveGame.vote(false)">👤 HUMAN CODE</button>
+            </div>
+            <div class="detective-feedback" id="det-feedback" style="display:none"></div>
+            <div class="detective-score" id="det-score">Score: 0</div>
+            <button class="btn btn-pink" onclick="DetectiveGame.next()" style="width:100%;justify-content:center;margin-top:12px;font-size:8px">→ NEXT CHALLENGE</button>
+          </div>
+        </div>
+
+        <!-- Game 2: Speed Coding -->
+        <div class="game-card reveal">
+          <div class="game-card-header">
+            <span class="game-icon">⚡</span>
+            <div>
+              <h3>SPEED CODING</h3>
+              <p>Race the clock. Submit before time's up.</p>
+            </div>
+          </div>
+          <div class="game-body">
+            <div class="speed-challenge" id="speed-challenge-box">
+              <h4 id="speed-title">Click START to begin</h4>
+              <p id="speed-desc">A new coding challenge will appear here...</p>
+            </div>
+            <div class="speed-timer" id="speed-timer">0:00</div>
+            <textarea class="speed-editor" id="speed-editor" placeholder="# Write your solution here..." disabled></textarea>
+            <div class="speed-btns">
+              <button class="btn btn-cyan" id="speed-start-btn" onclick="SpeedGame.start()">▶ START</button>
+              <button class="btn btn-pink" id="speed-submit-btn" onclick="SpeedGame.submit()" disabled>📤 SUBMIT</button>
+            </div>
+            <div class="speed-result" id="speed-result"></div>
+          </div>
+        </div>
+
+        <!-- Game 3: Pattern Matcher -->
+        <div class="game-card reveal">
+          <div class="game-card-header">
+            <span class="game-icon">🔮</span>
+            <div>
+              <h3>PATTERN MATCHER</h3>
+              <p>Match coding symbol pairs. Memory test!</p>
+            </div>
+          </div>
+          <div class="game-body">
+            <div class="pattern-score" id="pattern-score">Matches: 0 / 8</div>
+            <div class="pattern-grid" id="pattern-grid"></div>
+            <button class="btn btn-cyan" onclick="PatternGame.init()" style="width:100%;justify-content:center;font-size:8px;padding:10px">🔄 NEW GAME</button>
+          </div>
+        </div>
+
+        <!-- Game 4: Syntax Spotter -->
+        <div class="game-card reveal">
+          <div class="game-card-header">
+            <span class="game-icon">🐛</span>
+            <div>
+              <h3>SYNTAX SPOTTER</h3>
+              <p>Find the bug. Learn to debug faster.</p>
+            </div>
+          </div>
+          <div class="game-body">
+            <pre class="bug-code" id="bug-code"></pre>
+            <div class="bug-hint" id="bug-hint">🔍 Hint loading...</div>
+            <div class="bug-btns">
+              <button class="btn btn-orange" onclick="BugGame.reveal()" style="background:rgba(255,153,0,0.15);border:2px solid var(--orange);color:var(--orange);font-size:8px">🐛 REVEAL BUG</button>
+              <button class="btn btn-cyan" onclick="BugGame.next()" style="font-size:8px">→ NEXT BUG</button>
+            </div>
+            <div class="bug-answer" id="bug-answer"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <div class="section-header reveal">
+        <div class="section-tag">// WHAT WE BUILT</div>
+        <h2 class="section-title">GAME FEATURES</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <span class="feature-icon">⚔️</span>
+          <h3>MULTIPLAYER BATTLES</h3>
+          <p>Up to 20 players compete in real-time coding arenas with WebSocket-powered synchronization.</p>
+        </div>
+        <div class="feature-card reveal">
+          <span class="feature-icon">🤖</span>
+          <h3>AI DETECTION</h3>
+          <p>An AI secretly joins each round. Train your intuition to spot AI-generated vs human code.</p>
+        </div>
+        <div class="feature-card reveal">
+          <span class="feature-icon">🕶️</span>
+          <h3>ANONYMOUS MODE</h3>
+          <p>All submissions are shown without names. Pure code analysis — no bias, just intuition.</p>
+        </div>
+        <div class="feature-card reveal">
+          <span class="feature-icon">🗳️</span>
+          <h3>LIVE VOTING</h3>
+          <p>Real-time voting with instant feedback. See everyone's votes update as they roll in.</p>
+        </div>
+        <div class="feature-card reveal">
+          <span class="feature-icon">📊</span>
+          <h3>LIVE LEADERBOARD</h3>
+          <p>Cumulative scoring across rounds. Track your improvement as you sharpen your AI-detection skills.</p>
+        </div>
+        <div class="feature-card reveal">
+          <span class="feature-icon">☁️</span>
+          <h3>AWS POWERED</h3>
+          <p>Deployed on S3 + CloudFront + EC2. Built natively for the AWS AI for Bharat hackathon.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section id="stats">
+      <div class="stats-section reveal">
+        <div class="section-tag">// THE OPPORTUNITY</div>
+        <h2 class="section-title">THE MARKET</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-num" data-target="100">0</span>
+            <span class="stat-label">Million+ Coding Learners in India</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" data-target="67">0</span>
+            <span class="stat-label">% Bootcamp Dropout Rate</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num">₹500Cr</span>
+            <span class="stat-label">EdTech Market Opportunity</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" data-target="10">0</span>
+            <span class="stat-label">Min Avg Session Duration</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <div class="cta-section">
+      <h2 class="cta-title reveal">READY TO PLAY?</h2>
+      <p class="cta-sub reveal">Launch the full game. Create a room. Invite your squad.</p>
+      <div class="reveal">
+        <a href="index.html" class="btn btn-cyan" style="font-size:12px;padding:18px 40px;">
+          ⚡ LAUNCH CODESPY NOW
+        </a>
+        <button class="btn btn-pink" onclick="document.getElementById('setup-box').classList.toggle('hidden')" style="margin-left:12px">
+          📦 SETUP LOCALLY
+        </button>
+      </div>
+      <div class="setup-box hidden" id="setup-box">
+        <h4>LOCAL SETUP</h4>
+        <pre><span class="comment"># Clone & Run</span>
+git clone https://github.com/yourteam/codespy
+cd codespy
+npm install
+npm start
+<span class="comment"># Frontend only</span>
+open index.html</pre>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      <p>© 2025 <span>CodeSPY</span> — Built for <span>AWS AI for Bharat Hackathon</span></p>
+      <p>Real-time · Multiplayer · AI-Detection · WebSocket · AWS S3 · CloudFront</p>
+    </footer>
+  </div>
+
+  <script>
+  // ========== STARFIELD ==========
+  (() => {
+    const c = document.getElementById('bg-canvas');
+    const ctx = c.getContext('2d');
+    let stars = [];
+    function resize() {
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      stars = Array.from({length: Math.floor(c.width*c.height/5000)}, () => ({
+        x: Math.random()*c.width, y: Math.random()*c.height,
+        r: Math.random()*1.4, s: Math.random()*0.25+0.05,
+        o: Math.random(), od: (Math.random()>0.5?1:-1)*0.004,
+        h: Math.random()>0.8 ? 'rgba(0,255,255,' : 'rgba(255,255,255,'
+      }));
+    }
+    function tick() {
+      ctx.clearRect(0,0,c.width,c.height);
+      stars.forEach(s => {
+        s.o = Math.max(0, Math.min(1, s.o+s.od));
+        if(s.o<=0||s.o>=1) s.od*=-1;
+        s.y+=s.s; if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}
+        ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        ctx.fillStyle=s.h+s.o+')'; ctx.fill();
+      });
+      requestAnimationFrame(tick);
+    }
+    resize(); tick();
+    window.addEventListener('resize', resize);
+  })();
+
+  // ========== SCROLL REVEAL ==========
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, {threshold: 0.1});
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ========== COUNTER ANIMATION ==========
+  function animateCounter(el, target, suffix='') {
+    let current = 0;
+    const step = target / 60;
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = Math.floor(current) + (suffix || (el.dataset.target ? (el.dataset.target > 10 ? 'M+' : 'x') : ''));
+      if(current >= target) clearInterval(timer);
+    }, 30);
+  }
+  const statObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(e.isIntersecting && e.target.dataset.target) {
+        const t = parseInt(e.target.dataset.target);
+        const suffix = t === 100 ? 'M+' : t === 67 ? '%' : 'x';
+        animateCounter(e.target, t, suffix);
+        statObserver.unobserve(e.target);
+      }
+    });
+  }, {threshold: 0.5});
+  document.querySelectorAll('[data-target]').forEach(el => statObserver.observe(el));
+
+  // ========== CODE DETECTIVE GAME ==========
+  const DetectiveGame = (() => {
+    const samples = [
+      {
+        code: `def fibonacci(n: int) -> int:
+    """
+    Returns Nth Fibonacci number.
+    Time: O(n), Space: O(1)
+    """
+    if n <= 1:
+        return n
+    prev, curr = 0, 1
+    for _ in range(2, n + 1):
+        prev, curr = curr, prev + curr
+    return curr`,
+        isAI: true,
+        explanation: "Perfect docstring, type hints, optimal algorithm, textbook structure."
+      },
+      {
+        code: `def fib(n):
+    # idk if this is the best way but works
+    a,b=0,1
+    for _ in range(n):
+        a,b=b,a+b
+    return a
+# tested with fib(10) = 55 lol`,
+        isAI: false,
+        explanation: "Casual comment, no docstring, compact but messy style — very human."
+      },
+      {
+        code: `def two_sum(nums: list, target: int) -> list:
+    """
+    Hash map approach for O(n) lookup.
+    Uses complement tracking for efficiency.
+    """
+    seen = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []`,
+        isAI: true,
+        explanation: "Highly structured, perfect naming, detailed comments explaining Big-O."
+      },
+      {
+        code: `# tried brute force first but TLE
+# now using hash
+def twoSum(nums, target):
+    d = {}
+    for i,x in enumerate(nums):
+        if target-x in d:
+            return [d[target-x], i]
+        d[x]=i`,
+        isAI: false,
+        explanation: "Comment about trial-and-error shows human problem-solving process."
+      },
+      {
+        code: `def is_palindrome(s):
+    s=s.lower()
+    # remove non alpha
+    s=''.join(c for c in s if c.isalnum())
+    return s==s[::-1]`,
+        isAI: false,
+        explanation: "Minimal comment, concise one-liner trick — human programmer style."
+      },
+      {
+        code: `def is_palindrome(s: str) -> bool:
+    """
+    Check palindrome using two-pointer technique.
+    Handles case insensitivity and alphanumeric filtering.
+    Time: O(n), Space: O(1)
+    """
+    cleaned = ''.join(c.lower() for c in s if c.isalnum())
+    left, right = 0, len(cleaned) - 1
+    while left < right:
+        if cleaned[left] != cleaned[right]:
+            return False
+        left += 1
+        right -= 1
+    return True`,
+        isAI: true,
+        explanation: "Full type hints, Big-O comment, two-pointer explicitly stated — AI over-explains."
+      }
+    ];
+    let idx = 0, score = 0, answered = false;
+
+    function load() {
+      answered = false;
+      idx = Math.floor(Math.random() * samples.length);
+      document.getElementById('det-code').textContent = samples[idx].code;
+      document.getElementById('det-feedback').style.display = 'none';
+    }
+
+    function vote(isAI) {
+      if(answered) return;
+      answered = true;
+      const correct = samples[idx].isAI === isAI;
+      if(correct) score++;
+      const fb = document.getElementById('det-feedback');
+      fb.style.display = 'flex';
+      fb.className = 'detective-feedback ' + (correct ? 'feedback-correct' : 'feedback-wrong');
+      fb.textContent = (correct ? '✅ CORRECT! ' : '❌ WRONG! ') + samples[idx].explanation;
+      document.getElementById('det-score').textContent = `Score: ${score}`;
+    }
+
+    function next() { load(); }
+    load();
+    return { vote, next };
+  })();
+
+  // ========== SPEED CODING GAME ==========
+  const SpeedGame = (() => {
+    const challenges = [
+      { title: "Sum of List", desc: "Write a function that returns the sum of all numbers in a list." },
+      { title: "Count Vowels", desc: "Count the number of vowels (a,e,i,o,u) in a given string." },
+      { title: "Reverse String", desc: "Return a string reversed without using built-in reverse." },
+      { title: "Find Max", desc: "Find the maximum number in a list without using max()." },
+      { title: "Is Even", desc: "Return True if number is even, False if odd." }
+    ];
+    let timerInterval = null, elapsed = 0, running = false;
+
+    function start() {
+      const c = challenges[Math.floor(Math.random() * challenges.length)];
+      document.getElementById('speed-title').textContent = c.title;
+      document.getElementById('speed-desc').textContent = c.desc;
+      document.getElementById('speed-editor').value = '';
+      document.getElementById('speed-editor').disabled = false;
+      document.getElementById('speed-editor').focus();
+      document.getElementById('speed-start-btn').disabled = true;
+      document.getElementById('speed-submit-btn').disabled = false;
+      document.getElementById('speed-result').textContent = '';
+      elapsed = 0; running = true;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        elapsed++;
+        const m = Math.floor(elapsed/60), s = elapsed%60;
+        const el = document.getElementById('speed-timer');
+        el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+        el.style.color = elapsed < 60 ? '#39ff14' : elapsed < 120 ? '#ff9900' : '#ff3333';
+      }, 1000);
+    }
+
+    function submit() {
+      if(!running) return;
+      const code = document.getElementById('speed-editor').value.trim();
+      if(!code) { document.getElementById('speed-result').textContent = 'Write some code first!'; return; }
+      clearInterval(timerInterval);
+      running = false;
+      document.getElementById('speed-submit-btn').disabled = true;
+      document.getElementById('speed-start-btn').disabled = false;
+      const m = Math.floor(elapsed/60), s = elapsed%60;
+      document.getElementById('speed-result').textContent = `✅ Submitted in ${m}:${s.toString().padStart(2,'0')}! Try another?`;
+    }
+
+    return { start, submit };
+  })();
+
+  // ========== PATTERN MATCHER GAME ==========
+  const PatternGame = (() => {
+    const SYMBOLS = ['{}','[]','()','</>','fn','=>','//','**'];
+    let cards = [], flipped = [], matched = 0, locked = false;
+
+    function init() {
+      matched = 0;
+      flipped = []; locked = false;
+      document.getElementById('pattern-score').textContent = 'Matches: 0 / 8';
+      const pairs = [...SYMBOLS, ...SYMBOLS];
+      // shuffle
+      for(let i=pairs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pairs[i],pairs[j]]=[pairs[j],pairs[i]];}
+      cards = pairs.map((sym,i) => ({sym, id:i, show:false, done:false}));
+      render();
+    }
+
+    function render() {
+      const grid = document.getElementById('pattern-grid');
+      grid.innerHTML = '';
+      cards.forEach((c,i) => {
+        const tile = document.createElement('div');
+        tile.className = 'pattern-tile' + (c.done?' matched':'') + (c.show?' flipped':'');
+        tile.textContent = c.done || c.show ? c.sym : '?';
+        tile.onclick = () => flip(i);
+        grid.appendChild(tile);
+      });
+    }
+
+    function flip(i) {
+      if(locked || cards[i].done || cards[i].show || flipped.length >= 2) return;
+      cards[i].show = true;
+      flipped.push(i);
+      render();
+      if(flipped.length === 2) {
+        locked = true;
+        setTimeout(check, 700);
+      }
+    }
+
+    function check() {
+      const [a,b] = flipped;
+      if(cards[a].sym === cards[b].sym) {
+        cards[a].done = cards[b].done = true;
+        matched++;
+        document.getElementById('pattern-score').textContent = `Matches: ${matched} / 8`;
+        if(matched === 8) setTimeout(() => alert('🎉 All matched! Well done!'), 200);
+      } else {
+        cards[a].show = cards[b].show = false;
+      }
+      flipped = []; locked = false;
+      render();
+    }
+
+    init();
+    return { init };
+  })();
+
+  // ========== BUG SPOTTER GAME ==========
+  const BugGame = (() => {
+    const bugs = [
+      {
+        code: `def greet(name):
+    message = "Hello, " + name
+    pritn(message)`,
+        hint: "🔍 Check the function call on line 3",
+        answer: "Bug: 'pritn' is misspelled — should be 'print'"
+      },
+      {
+        code: `for i in range(10)
+    print(i)`,
+        hint: "🔍 Look at the for loop syntax",
+        answer: "Bug: Missing colon (:) at end of for statement"
+      },
+      {
+        code: `def divide(a, b):
+    return a / b
+
+result = divide(10, 0)
+print(result)`,
+        hint: "🔍 Think about edge cases",
+        answer: "Bug: No ZeroDivisionError handling — dividing by 0 will crash"
+      },
+      {
+        code: `numbers = [1, 2, 3, 4, 5]
+total = 0
+for num in numbers
+    total += num
+print(total)`,
+        hint: "🔍 Check loop syntax carefully",
+        answer: "Bug: Missing colon (:) after 'for num in numbers'"
+      },
+      {
+        code: `def is_empty(lst):
+    if lst == None:
+        return True
+    return False`,
+        hint: "🔍 How should you check for None in Python?",
+        answer: "Bug: Should use 'if lst is None' not '== None' (PEP 8)"
+      }
+    ];
+    let idx = 0;
+
+    function load() {
+      document.getElementById('bug-code').textContent = bugs[idx].code;
+      document.getElementById('bug-hint').textContent = bugs[idx].hint;
+      document.getElementById('bug-answer').textContent = '';
+    }
+
+    function reveal() {
+      document.getElementById('bug-answer').textContent = '✅ ' + bugs[idx].answer;
+    }
+
+    function next() {
+      idx = (idx + 1) % bugs.length;
+      load();
+    }
+
+    load();
+    return { reveal, next };
+  })();
+  </script>
+</body>
+</html>

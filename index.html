@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeSPY — AI Among Coders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css"/>
+  <link rel="stylesheet" href="css/screens.css"/>
+  <link rel="stylesheet" href="css/animations.css"/>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Starfield Canvas -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <!-- Scanline Overlay -->
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Main App Container -->
+  <div id="app">
+
+    <!-- ===== HOME SCREEN ===== -->
+    <div id="screen-home" class="screen active">
+      <div class="home-content">
+        <div class="logo-wrapper">
+          <div class="logo-glitch" data-text="CodeSPY">CodeSPY</div>
+          <div class="logo-sub">AI AMONG CODERS</div>
+        </div>
+        <p class="home-desc">A real-time multiplayer coding game where you code, spy, and survive. Can you outsmart the AI? Can you fool your friends?</p>
+        <div class="home-actions">
+          <button class="btn btn-primary" onclick="App.showScreen('create')">
+            <span class="btn-icon">⚡</span> CREATE GAME
+          </button>
+          <button class="btn btn-secondary" onclick="App.showScreen('join')">
+            <span class="btn-icon">🔗</span> JOIN GAME
+          </button>
+          <button class="btn btn-tertiary" onclick="App.showScreen('howtoplay')">
+            <span class="btn-icon">📖</span> HOW TO PLAY
+          </button>
+        </div>
+        <div class="home-badges">
+          <span class="badge">🏆 AWS AI for Bharat</span>
+          <span class="badge">⚡ Real-time Multiplayer</span>
+          <span class="badge">🤖 AI Detection</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CREATE GAME SCREEN ===== -->
+    <div id="screen-create" class="screen">
+      <div class="screen-card">
+        <button class="back-btn" onclick="App.showScreen('home')">← BACK</button>
+        <h2 class="screen-title">CREATE ROOM</h2>
+        <div class="form-group">
+          <label class="form-label">YOUR CODENAME</label>
+          <input type="text" id="create-name" class="form-input" placeholder="Agent_007" maxlength="20" autocomplete="off"/>
+        </div>
+        <button class="btn btn-primary full-width" onclick="GameManager.createRoom()">
+          <span class="btn-icon">🚀</span> GENERATE ROOM
+        </button>
+        <div id="room-code-display" class="room-code-display hidden">
+          <p class="room-code-label">SHARE THIS CODE</p>
+          <div class="room-code-box">
+            <span id="room-code-text">------</span>
+            <button class="copy-btn" onclick="GameManager.copyRoomCode()" title="Copy code">📋</button>
+          </div>
+          <p class="room-code-hint">Waiting for players to join...</p>
+          <button class="btn btn-primary full-width" id="goto-lobby-btn" onclick="App.showScreen('lobby')" style="margin-top:20px">
+            ENTER LOBBY →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== JOIN GAME SCREEN ===== -->
+    <div id="screen-join" class="screen">
+      <div class="screen-card">
+        <button class="back-btn" onclick="App.showScreen('home')">← BACK</button>
+        <h2 class="screen-title">JOIN ROOM</h2>
+        <div class="form-group">
+          <label class="form-label">YOUR CODENAME</label>
+          <input type="text" id="join-name" class="form-input" placeholder="Shadow_X" maxlength="20" autocomplete="off"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ROOM CODE</label>
+          <input type="text" id="join-code" class="form-input code-input" placeholder="ABC123" maxlength="6" 
+                 oninput="this.value=this.value.toUpperCase()" autocomplete="off"/>
+        </div>
+        <div id="join-error" class="error-msg hidden"></div>
+        <button class="btn btn-secondary full-width" onclick="GameManager.joinRoom()">
+          <span class="btn-icon">🔓</span> JOIN MISSION
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== HOW TO PLAY SCREEN ===== -->
+    <div id="screen-howtoplay" class="screen">
+      <div class="screen-card how-to-play">
+        <button class="back-btn" onclick="App.showScreen('home')">← BACK</button>
+        <h2 class="screen-title">HOW TO PLAY</h2>
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <div class="step-icon">🏠</div>
+            <h3>CREATE OR JOIN</h3>
+            <p>Create a room and share the 6-digit code with friends, or join an existing game.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <div class="step-icon">💻</div>
+            <h3>CODING PHASE</h3>
+            <p>Solve the coding challenge in 3 minutes. An AI bot secretly joins and submits too!</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <div class="step-icon">🕵️</div>
+            <h3>SPY PHASE</h3>
+            <p>All submissions are shown anonymously. Vote for which one you think is AI-written.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">04</div>
+            <div class="step-icon">🏆</div>
+            <h3>RESULTS</h3>
+            <p>Score +100 pts for correctly identifying the AI. Leaderboard updates each round!</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">05</div>
+            <div class="step-icon">🔄</div>
+            <h3>NEXT ROUND</h3>
+            <p>Play multiple rounds — each with new challenges. Most points wins!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LOBBY SCREEN ===== -->
+    <div id="screen-lobby" class="screen">
+      <div class="lobby-layout">
+        <div class="lobby-header">
+          <div class="lobby-room-info">
+            <span class="room-badge">ROOM: <strong id="lobby-room-code">------</strong></span>
+            <button class="copy-btn small" onclick="GameManager.copyRoomCode()">📋</button>
+          </div>
+          <h2 class="screen-title">MISSION BRIEFING</h2>
+          <p class="lobby-subtitle">Waiting for agents...</p>
+        </div>
+        <div class="players-section">
+          <div class="section-header">
+            <span>AGENTS</span>
+            <span id="player-count" class="player-count">0/20</span>
+          </div>
+          <div id="players-grid" class="players-grid">
+            <!-- players injected here -->
+          </div>
+        </div>
+        <div class="lobby-actions">
+          <button class="btn btn-primary" id="start-btn" onclick="GameManager.startGame()" disabled>
+            <span class="btn-icon">🎯</span> START MISSION
+          </button>
+          <button class="btn btn-tertiary" onclick="GameManager.leaveGame()">
+            <span class="btn-icon">🚪</span> LEAVE
+          </button>
+        </div>
+        <p class="lobby-hint" id="lobby-hint">Need at least 2 agents to start</p>
+      </div>
+    </div>
+
+    <!-- ===== CODING SCREEN ===== -->
+    <div id="screen-coding" class="screen">
+      <div class="coding-layout">
+        <div class="coding-header">
+          <div class="phase-badge">CODING PHASE</div>
+          <div id="timer-display" class="timer green">3:00</div>
+          <div id="submit-count" class="submit-count">0/0 submitted</div>
+        </div>
+        <div class="coding-body">
+          <div class="challenge-panel">
+            <div class="challenge-header">
+              <span id="challenge-difficulty" class="difficulty-badge easy">EASY</span>
+              <h3 id="challenge-title">Loading challenge...</h3>
+            </div>
+            <p id="challenge-desc" class="challenge-desc"></p>
+            <div class="challenge-io">
+              <div class="io-block">
+                <span class="io-label">INPUT</span>
+                <code id="challenge-input" class="io-code"></code>
+              </div>
+              <div class="io-block">
+                <span class="io-label">OUTPUT</span>
+                <code id="challenge-output" class="io-code"></code>
+              </div>
+            </div>
+          </div>
+          <div class="editor-panel">
+            <div class="editor-header">
+              <span class="editor-lang">Python / JavaScript / Any</span>
+              <span id="code-status" class="code-status">typing...</span>
+            </div>
+            <textarea id="code-editor" class="code-editor" 
+                      placeholder="# Write your solution here&#10;def solution(n):&#10;    pass"
+                      spellcheck="false"
+                      oninput="GameManager.onCodeChange()"></textarea>
+            <div class="editor-footer">
+              <button class="btn btn-primary" id="submit-code-btn" onclick="GameManager.submitCode()" disabled>
+                <span class="btn-icon">📤</span> SUBMIT
+              </button>
+              <span id="submitted-msg" class="submitted-msg hidden">✅ Submitted! Waiting for others...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== VOTING SCREEN ===== -->
+    <div id="screen-voting" class="screen">
+      <div class="voting-layout">
+        <div class="voting-header">
+          <div class="phase-badge spy">🕵️ SPY PHASE</div>
+          <h2 class="screen-title">SPOT THE AI</h2>
+          <p class="voting-subtitle">One of these was written by an AI. Vote wisely.</p>
+          <div id="vote-count" class="vote-count">0/0 votes cast</div>
+        </div>
+        <div class="spy-hints">
+          <span class="hint">🔍 Perfect formatting</span>
+          <span class="hint">📐 Standard patterns</span>
+          <span class="hint">🤖 No personal style</span>
+        </div>
+        <div id="submissions-grid" class="submissions-grid">
+          <!-- submissions injected -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RESULTS SCREEN ===== -->
+    <div id="screen-results" class="screen">
+      <div class="results-layout">
+        <div class="results-header">
+          <div class="phase-badge results">🏆 RESULTS</div>
+          <h2 class="screen-title">MISSION COMPLETE</h2>
+        </div>
+        <div class="results-body">
+          <div class="leaderboard-panel">
+            <h3 class="panel-title">LEADERBOARD</h3>
+            <div id="leaderboard-list" class="leaderboard-list">
+              <!-- injected -->
+            </div>
+          </div>
+          <div class="analysis-panel">
+            <h3 class="panel-title">CODE ANALYSIS</h3>
+            <div id="analysis-list" class="analysis-list">
+              <!-- injected -->
+            </div>
+          </div>
+        </div>
+        <div class="results-actions">
+          <button class="btn btn-primary" onclick="GameManager.playAgain()">
+            <span class="btn-icon">🔄</span> PLAY AGAIN
+          </button>
+          <button class="btn btn-tertiary" onclick="App.showScreen('home')">
+            <span class="btn-icon">🏠</span> EXIT
+          </button>
+        </div>
+        <div id="confetti-container" class="confetti-container"></div>
+      </div>
+    </div>
+
+  </div><!-- #app -->
+
+  <!-- Scripts -->
+  <script src="js/utils/starfield.js"></script>
+  <script src="js/utils/toast.js"></script>
+  <script src="js/utils/helpers.js"></script>
+  <script src="js/data/challenges.js"></script>
+  <script src="js/data/aiSubmissions.js"></script>
+  <script src="js/gameManager.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
